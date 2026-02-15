@@ -1,0 +1,23 @@
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Virtual environment
+.venv/
+venv/
+bin/
+include/
+lib/
+lib64/
+pyvenv.cfg
+path/
+
+# Local env & platform
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# Vercel local metadata
+.vercel/

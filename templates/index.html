@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}个人博客{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">自我介绍</p>
+  <h1>你好，我是晓宇</h1>
+  <p class="hero-desc">我把代码当作表达方式，用 Python 搭骨架、用前端做质感，把想法从 0 到 1 打成可运行的作品。</p>
+  <p class="hero-desc">这里有技术的速度，也有文字的温度。欢迎你来读，来挑刺，也来见证一个人如何把理性写得漂亮。</p>
+</section>
+
+<section class="tabs">
+  <a class="tab {% if current_section == '全部' %}active{% endif %}" href="{{ url_for('index') }}">全部</a>
+  {% for sec in sections %}
+    <a class="tab {% if current_section == sec %}active{% endif %}" href="{{ url_for('index', section=sec) }}">{{ sec }}</a>
+  {% endfor %}
+</section>
+
+<section class="card-grid">
+  {% if posts %}
+    {% for post in posts %}
+      <article class="post-card">
+        {% set cover = post.image_url if post.image_url else url_for('static', filename=section_covers.get(post.section, 'images/covers/essay.svg')) %}
+        <img class="post-cover" src="{{ cover }}" alt="{{ post.title }}封面图" loading="lazy" />
+        <p class="post-meta"><span>{{ post.section }}</span> · {{ post.created_at|fmt_time }}</p>
+        <h2>{{ post.title }}</h2>
+        <p class="post-summary">{{ post.summary or (post.content[:120] ~ ('...' if post.content|length > 120 else '')) }}</p>
+        <a class="read-more" href="{{ url_for('post_detail', post_id=post.id) }}">阅读全文</a>
+      </article>
+    {% endfor %}
+  {% else %}
+    <div class="empty-block">
+      <p>这个栏目暂时还没有文章。</p>
+      <a href="{{ url_for('admin_new') }}">去发布第一篇</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

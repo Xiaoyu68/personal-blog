@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Admin 管理{% endblock %}
+{% block content %}
+<section class="admin-head">
+  <h1>内容管理</h1>
+  <a class="btn btn-primary" href="{{ url_for('admin_new') }}">+ 新建文章</a>
+</section>
+
+<section class="admin-table-wrap">
+  {% if posts %}
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>封面</th>
+          <th>标题</th>
+          <th>栏目</th>
+          <th>发布时间</th>
+          <th>更新时间</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for post in posts %}
+          <tr>
+            {% set cover = post.image_url if post.image_url else url_for('static', filename=section_covers.get(post.section, 'images/covers/essay.svg')) %}
+            <td><img class="admin-thumb" src="{{ cover }}" alt="{{ post.title }}封面图" loading="lazy" /></td>
+            <td><a href="{{ url_for('post_detail', post_id=post.id) }}">{{ post.title }}</a></td>
+            <td>{{ post.section }}</td>
+            <td>{{ post.created_at|fmt_time }}</td>
+            <td>{{ post.updated_at|fmt_time }}</td>
+            <td class="actions">
+              <a class="btn" href="{{ url_for('admin_edit', post_id=post.id) }}">编辑</a>
+              <form method="post" action="{{ url_for('admin_delete', post_id=post.id) }}" onsubmit="return confirm('确认删除这篇文章吗？');">
+                <button class="btn btn-danger" type="submit">删除</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-block">
+      <p>还没有文章。</p>
+      <a href="{{ url_for('admin_new') }}">立即发布</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

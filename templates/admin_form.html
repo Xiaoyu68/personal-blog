@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}{% if mode == 'new' %}发布文章{% else %}编辑文章{% endif %}{% endblock %}
+{% block content %}
+<section class="form-wrap">
+  <h1>{% if mode == 'new' %}发布新文章{% else %}编辑文章{% endif %}</h1>
+  <form class="editor-form" method="post">
+    <label>
+      标题
+      <input name="title" type="text" required value="{{ post.title or '' }}" />
+    </label>
+
+    <label>
+      栏目
+      <select name="section" required>
+        <option value="">请选择</option>
+        {% for sec in sections %}
+          <option value="{{ sec }}" {% if post.section == sec %}selected{% endif %}>{{ sec }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>
+      摘要（可选）
+      <textarea name="summary" rows="3">{{ post.summary or '' }}</textarea>
+    </label>
+
+    <label>
+      封面图 URL（可选）
+      <input name="image_url" type="url" placeholder="https://example.com/cover.jpg" value="{{ post.image_url or '' }}" />
+      <small class="field-tip">不填将按栏目自动使用默认封面图。</small>
+    </label>
+
+    <label>
+      正文
+      <textarea name="content" rows="16" required>{{ post.content or '' }}</textarea>
+    </label>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{% if mode == 'new' %}发布{% else %}保存修改{% endif %}</button>
+      <a class="btn" href="{{ url_for('admin_index') }}">返回管理页</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

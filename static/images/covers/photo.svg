@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" role="img" aria-label="自我介绍默认封面">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#183d5d"/>
+      <stop offset="55%" stop-color="#4f7ea8"/>
+      <stop offset="100%" stop-color="#f2b880"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="700" fill="url(#g1)"/>
+  <circle cx="870" cy="130" r="82" fill="#ffd9a8" opacity="0.9"/>
+  <path d="M0 520 L220 420 L420 540 L600 360 L780 520 L980 300 L1200 520 V700 H0 Z" fill="#11283f" opacity="0.7"/>
+  <path d="M0 570 L220 470 L420 590 L600 420 L780 560 L980 360 L1200 570 V700 H0 Z" fill="#0d1d2f" opacity="0.7"/>
+  <text x="80" y="620" fill="#fff" font-size="74" font-family="Arial, sans-serif" letter-spacing="4">ABOUT ME</text>
+</svg>

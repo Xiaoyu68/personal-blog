@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" role="img" aria-label="技术分享默认封面">
+  <defs>
+    <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#121829"/>
+      <stop offset="55%" stop-color="#1d3a59"/>
+      <stop offset="100%" stop-color="#1f8f89"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="700" fill="url(#g2)"/>
+  <g fill="none" stroke="#7de8d1" stroke-width="3" opacity="0.6">
+    <path d="M120 120 H430 V250 H620 V120 H1040"/>
+    <path d="M120 320 H360 V470 H780 V320 H1040"/>
+    <path d="M120 520 H520 V610 H1040"/>
+  </g>
+  <g fill="#b8fff0">
+    <circle cx="430" cy="120" r="8"/>
+    <circle cx="620" cy="250" r="8"/>
+    <circle cx="360" cy="320" r="8"/>
+    <circle cx="780" cy="470" r="8"/>
+    <circle cx="520" cy="520" r="8"/>
+  </g>
+  <text x="90" y="625" fill="#d9fff8" font-size="72" font-family="Arial, sans-serif" letter-spacing="3">TECH NOTES</text>
+</svg>

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}{{ post.title }}{% endblock %}
+{% block content %}
+<article class="detail-card">
+  {% set detail_cover = post.image_url if post.image_url else url_for('static', filename=section_covers.get(post.section, 'images/covers/essay.svg')) %}
+  <img class="detail-cover" src="{{ detail_cover }}" alt="{{ post.title }}封面图" />
+  <p class="post-meta"><span>{{ post.section }}</span> · 发布于 {{ post.created_at|fmt_time }}</p>
+  <h1>{{ post.title }}</h1>
+  {% if post.summary %}
+    <p class="detail-summary">{{ post.summary }}</p>
+  {% endif %}
+  <div class="detail-content">{{ post.content.replace('\n', '<br>')|safe }}</div>
+  <p class="updated-at">最后更新：{{ post.updated_at|fmt_time }}</p>
+  <a class="read-more" href="{{ url_for('index') }}">返回首页</a>
+</article>
+{% endblock %}

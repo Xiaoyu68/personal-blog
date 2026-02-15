@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Admin 登录{% endblock %}
+{% block content %}
+<section class="form-wrap" style="max-width:520px;margin:0 auto;">
+  <h1>Admin 登录</h1>
+  <form class="editor-form" method="post">
+    <label>
+      用户名
+      <input name="username" type="text" required autocomplete="username" />
+    </label>
+
+    <label>
+      密码
+      <input name="password" type="password" required autocomplete="current-password" />
+    </label>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">登录</button>
+      <a class="btn" href="{{ url_for('index') }}">返回首页</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
