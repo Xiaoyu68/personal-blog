@@ -9,6 +9,14 @@ from pathlib import Path
 from typing import Any
 
 from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
+from upstash_redis import Redis
+from werkzeug.datastructures import FileStorage
+from werkzeug.utils import secure_filename
+
+try:
+    from vercel import blob as vercel_blob
+except ImportError:
+    vercel_blob = None
 
 app = Flask(__name__)
 app.secret_key = "local-dev-secret"
@@ -17,14 +25,75 @@ BASE_DIR = Path(__file__).resolve().parent
 SEED_POSTS_FILE = BASE_DIR / "data" / "posts.json"
 DATA_DIR = Path("/tmp/blog_data") if os.getenv("VERCEL") else BASE_DIR / "data"
 POSTS_FILE = DATA_DIR / "posts.json"
-SECTIONS = ["随笔写写", "技术分享", "个人随笔"]
+SECTIONS = ["随笔写写", "技术分享", "摄影记录"]
 SECTION_COVERS = {
     "随笔写写": "images/covers/photo.svg",
     "技术分享": "images/covers/tech.svg",
-    "个人随笔": "images/covers/essay.svg",
+    "摄影记录": "images/covers/essay.svg",
 }
 ADMIN_USERNAME = "xiaoyud"
 ADMIN_PASSWORD = "123456789"
+POSTS_KEY = os.getenv("POSTS_KEY", "personal_blog_posts")
+# Support both direct Upstash env names and Vercel KV integration names.
+UPSTASH_REDIS_REST_URL = os.getenv("UPSTASH_REDIS_REST_URL") or os.getenv("KV_REST_API_URL")
+UPSTASH_REDIS_REST_TOKEN = os.getenv("UPSTASH_REDIS_REST_TOKEN") or os.getenv("KV_REST_API_TOKEN")
+BLOB_READ_WRITE_TOKEN = os.getenv("BLOB_READ_WRITE_TOKEN", "").strip()
+BLOB_PREFIX = os.getenv("BLOB_PREFIX", "photos").strip("/")
+ALLOWED_IMAGE_TYPES = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+    "image/gif": "gif",
+}
+MAX_IMAGE_SIZE_BYTES = int(os.getenv("MAX_IMAGE_SIZE_BYTES", str(4_500_000)))
+
+redis_client: Redis | None = None
+if UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN:
+    redis_client = Redis(url=UPSTASH_REDIS_REST_URL, token=UPSTASH_REDIS_REST_TOKEN)
+
+
+def blob_is_configured() -> bool:
+    return bool(BLOB_READ_WRITE_TOKEN and vercel_blob)
+
+
+def upload_image_to_blob(file: FileStorage) -> str:
+    if not blob_is_configured():
+        raise ValueError("未配置 Vercel Blob，或未安装 vercel Python SDK。")
+    if not file or not file.filename:
+        raise ValueError("未选择图片文件。")
+
+    content_type = (file.mimetype or "").lower()
+    if content_type not in ALLOWED_IMAGE_TYPES:
+        raise ValueError("仅支持 JPG/PNG/WEBP/GIF 图片。")
+
+    file.stream.seek(0, 2)
+    file_size = file.stream.tell()
+    file.stream.seek(0)
+    if file_size > MAX_IMAGE_SIZE_BYTES:
+        raise ValueError("图片不能超过 10MB。")
+
+    ext = ALLOWED_IMAGE_TYPES[content_type]
+    clean_name = secure_filename(Path(file.filename).stem) or "image"
+    object_name = f"{BLOB_PREFIX}/{datetime.now().strftime('%Y/%m')}/{clean_name}-{uuid.uuid4().hex[:12]}.{ext}"
+    tmp_path = Path("/tmp") / f"upload-{uuid.uuid4().hex}.{ext}"
+    file.save(tmp_path)
+    try:
+        uploaded = vercel_blob.upload_file(  # type: ignore[union-attr]
+            local_path=str(tmp_path),
+            path=object_name,
+            access="public",
+            token=BLOB_READ_WRITE_TOKEN,
+        )
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+    if isinstance(uploaded, dict):
+        url = uploaded.get("url")
+    else:
+        url = getattr(uploaded, "url", None)
+    if not url:
+        raise ValueError("Vercel Blob 上传成功但未返回 URL。")
+    return str(url)
 
 
 def ensure_data_file() -> None:
@@ -36,23 +105,58 @@ def ensure_data_file() -> None:
             POSTS_FILE.write_text("[]", encoding="utf-8")
 
 
-def load_posts() -> list[dict[str, Any]]:
+def seed_posts_json() -> str:
+    if SEED_POSTS_FILE.exists():
+        return SEED_POSTS_FILE.read_text(encoding="utf-8")
+    return "[]"
+
+
+def ensure_store_initialized() -> None:
+    if redis_client:
+        stored = redis_client.get(POSTS_KEY)
+        if stored is None:
+            redis_client.set(POSTS_KEY, seed_posts_json())
+        return
     ensure_data_file()
-    try:
-        data = json.loads(POSTS_FILE.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
-        data = []
+
+
+def load_posts() -> list[dict[str, Any]]:
+    ensure_store_initialized()
+    if redis_client:
+        raw = redis_client.get(POSTS_KEY)
+        if raw is None:
+            return []
+        try:
+            data = json.loads(raw)
+        except (TypeError, json.JSONDecodeError):
+            data = []
+    else:
+        try:
+            data = json.loads(POSTS_FILE.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            data = []
     if not isinstance(data, list):
         return []
     return data
 
 
 def save_posts(posts: list[dict[str, Any]]) -> None:
+    payload = json.dumps(posts, ensure_ascii=False, indent=2)
+    if redis_client:
+        redis_client.set(POSTS_KEY, payload)
+        return
     ensure_data_file()
-    POSTS_FILE.write_text(
-        json.dumps(posts, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
+    POSTS_FILE.write_text(payload, encoding="utf-8")
+
+
+def load_seed_posts() -> list[dict[str, Any]]:
+    try:
+        data = json.loads(seed_posts_json())
+    except json.JSONDecodeError:
+        return []
+    if not isinstance(data, list):
+        return []
+    return data
 
 
 def sort_posts(posts: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -140,6 +244,20 @@ def admin_new():
         summary = request.form.get("summary", "").strip()
         content = request.form.get("content", "").strip()
         image_url = request.form.get("image_url", "").strip()
+        image_file = request.files.get("image_file")
+
+        if image_file and image_file.filename:
+            try:
+                image_url = upload_image_to_blob(image_file)
+            except Exception as exc:
+                flash(f"图片上传失败：{exc}", "error")
+                return render_template(
+                    "admin_form.html",
+                    mode="new",
+                    sections=SECTIONS,
+                    post=request.form,
+                    section_covers=SECTION_COVERS,
+                )
 
         if not title or section not in SECTIONS or not content:
             flash("标题、栏目和正文是必填项。", "error")
@@ -178,6 +296,19 @@ def admin_new():
     )
 
 
+@app.route("/admin/migrate-seed-to-redis", methods=["POST"])
+@admin_required
+def admin_migrate_seed_to_redis():
+    if not redis_client:
+        flash("未配置 Redis，无法执行迁移。", "error")
+        return redirect(url_for("admin_index"))
+
+    seed_posts = load_seed_posts()
+    save_posts(seed_posts)
+    flash(f"迁移完成：已将 {len(seed_posts)} 篇文章同步到 Redis。", "success")
+    return redirect(url_for("admin_index"))
+
+
 @app.route("/admin/edit/<post_id>", methods=["GET", "POST"])
 @admin_required
 def admin_edit(post_id: str):
@@ -192,6 +323,22 @@ def admin_edit(post_id: str):
         summary = request.form.get("summary", "").strip()
         content = request.form.get("content", "").strip()
         image_url = request.form.get("image_url", "").strip()
+        image_file = request.files.get("image_file")
+
+        if image_file and image_file.filename:
+            try:
+                image_url = upload_image_to_blob(image_file)
+            except Exception as exc:
+                flash(f"图片上传失败：{exc}", "error")
+                post_data = dict(post)
+                post_data.update(request.form)
+                return render_template(
+                    "admin_form.html",
+                    mode="edit",
+                    sections=SECTIONS,
+                    post=post_data,
+                    section_covers=SECTION_COVERS,
+                )
 
         if not title or section not in SECTIONS or not content:
             flash("标题、栏目和正文是必填项。", "error")
@@ -247,5 +394,5 @@ def fmt_time(value: str) -> str:
 
 
 if __name__ == "__main__":
-    ensure_data_file()
+    ensure_store_initialized()
     app.run(debug=True)

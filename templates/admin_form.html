@@ -3,7 +3,7 @@
 {% block content %}
 <section class="form-wrap">
   <h1>{% if mode == 'new' %}发布新文章{% else %}编辑文章{% endif %}</h1>
-  <form class="editor-form" method="post">
+  <form class="editor-form" method="post" enctype="multipart/form-data">
     <label>
       标题
       <input name="title" type="text" required value="{{ post.title or '' }}" />
@@ -28,6 +28,12 @@
       封面图 URL（可选）
       <input name="image_url" type="url" placeholder="https://example.com/cover.jpg" value="{{ post.image_url or '' }}" />
       <small class="field-tip">不填将按栏目自动使用默认封面图。</small>
+    </label>
+
+    <label>
+      上传封面图（可选）
+      <input name="image_file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" />
+      <small class="field-tip">支持 JPG/PNG/WEBP/GIF，服务端上传建议不超过 4.5MB。选择文件后会上传到 Vercel Blob 并覆盖上方 URL。</small>
     </label>
 
     <label>

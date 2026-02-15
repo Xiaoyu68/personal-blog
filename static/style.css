@@ -230,6 +230,16 @@ body {
   margin-bottom: 16px;
 }
 
+.admin-head-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-head-actions form {
+  margin: 0;
+}
+
 .admin-table-wrap { overflow-x: auto; }
 
 .admin-table {
